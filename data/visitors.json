@@ -328,5 +328,136 @@
     ],
     "interactions": [],
     "conversions": []
+  },
+  "hp_v_va2eaplj_mx79uyh0": {
+    "visitorId": "hp_v_va2eaplj_mx79uyh0",
+    "firstSeen": "2026-12-03T10:28:04.831Z",
+    "lastSeen": "2026-12-03T12:02:48.099Z",
+    "totalVisits": 2,
+    "totalSessions": 2,
+    "totalPageViews": 108,
+    "isReturning": true,
+    "engagementLabel": "Engaged Visitor",
+    "pagesVisited": [
+      "/request-quote",
+      "/nilesh-barela"
+    ],
+    "projectPagesVisited": [],
+    "deviceCategory": "desktop",
+    "browserCategory": "Chrome",
+    "osCategory": "Windows",
+    "trafficSource": "Referral",
+    "referrer": "https://aistudio.google.com/",
+    "location": "India (Approximate)",
+    "sessions": [
+      {
+        "sessionId": "hp_s_1rjobcd6_mx7hmh0z",
+        "startedAt": "2026-12-03T11:44:53.954Z",
+        "endedAt": "2026-12-03T12:02:48.099Z",
+        "durationSeconds": 1074,
+        "entryPath": "/nilesh-barela",
+        "exitPath": "/nilesh-barela",
+        "pageviews": 22,
+        "pages": [
+          "/nilesh-barela"
+        ],
+        "projects": []
+      },
+      {
+        "sessionId": "hp_s_mujbox0y_mx7ek9le",
+        "startedAt": "2026-12-03T10:28:04.831Z",
+        "endedAt": "2026-12-03T11:44:32.197Z",
+        "durationSeconds": 4587,
+        "entryPath": "/request-quote",
+        "exitPath": "/request-quote",
+        "pageviews": 86,
+        "pages": [
+          "/request-quote"
+        ],
+        "projects": []
+      }
+    ],
+    "interactions": [],
+    "conversions": []
+  },
+  "hp_v_p041nrns_mx7imq23": {
+    "visitorId": "hp_v_p041nrns_mx7imq23",
+    "firstSeen": "2026-12-03T12:13:06.313Z",
+    "lastSeen": "2026-12-03T12:14:01.402Z",
+    "totalVisits": 1,
+    "totalSessions": 1,
+    "totalPageViews": 5,
+    "isReturning": false,
+    "engagementLabel": "New Visitor",
+    "pagesVisited": [
+      "/",
+      "/portfolio",
+      "/free-trial",
+      "/enquiry"
+    ],
+    "projectPagesVisited": [],
+    "deviceCategory": "desktop",
+    "browserCategory": "Chrome",
+    "osCategory": "Linux",
+    "trafficSource": "Direct / Organic",
+    "referrer": "",
+    "location": "India (Approximate)",
+    "sessions": [
+      {
+        "sessionId": "hp_s_uqqg0a3x_mx7imq23",
+        "startedAt": "2026-12-03T12:13:06.313Z",
+        "endedAt": "2026-12-03T12:14:01.402Z",
+        "durationSeconds": 55,
+        "entryPath": "/",
+        "exitPath": "/",
+        "pageviews": 5,
+        "pages": [
+          "/",
+          "/portfolio",
+          "/free-trial",
+          "/enquiry"
+        ],
+        "projects": []
+      }
+    ],
+    "interactions": [],
+    "conversions": []
+  },
+  "hp_v_7tvxrgy4_mx7isz5i": {
+    "visitorId": "hp_v_7tvxrgy4_mx7isz5i",
+    "firstSeen": "2026-12-03T12:17:56.839Z",
+    "lastSeen": "2026-12-03T12:17:56.839Z",
+    "totalVisits": 1,
+    "totalSessions": 1,
+    "totalPageViews": 1,
+    "isReturning": false,
+    "engagementLabel": "New Visitor",
+    "pagesVisited": [
+      "/portfolio"
+    ],
+    "projectPagesVisited": [],
+    "deviceCategory": "desktop",
+    "browserCategory": "Chrome",
+    "osCategory": "Linux",
+    "trafficSource": "Direct / Organic",
+    "referrer": "",
+    "location": "India (Approximate)",
+    "sessions": [
+      {
+        "sessionId": "hp_s_tidkbbgm_mx7isz5i",
+        "startedAt": "2026-12-03T12:17:56.839Z",
+        "endedAt": "2026-12-03T12:17:56.839Z",
+        "durationSeconds": 1,
+        "entryPath": "/portfolio",
+        "exitPath": "/portfolio",
+        "pageviews": 1,
+        "pages": [
+          "/portfolio"
+        ],
+        "projects": []
+      }
+    ],
+    "interactions": [],
+    "conversions": []
   }
 }

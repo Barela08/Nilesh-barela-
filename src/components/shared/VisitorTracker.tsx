@@ -25,6 +25,8 @@ export function getAnonymousVisitorId(): string {
   }
 }
 
+export const getVisitorId = getAnonymousVisitorId;
+
 export function getAnonymousSessionId(): string {
   if (typeof window === 'undefined') return 'anon_session';
   try {
@@ -47,7 +49,7 @@ export function getAnonymousSessionId(): string {
 }
 
 export function trackFormStage(
-  formType: 'appointment' | 'enquiry' | 'quote',
+  formType: 'appointment' | 'enquiry' | 'quote' | 'trial',
   stage: 'viewed' | 'started' | 'abandoned' | 'submitted' | 'failed',
   leadId?: string
 ) {

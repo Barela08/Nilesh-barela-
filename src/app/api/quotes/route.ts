@@ -2,13 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { dbQuotes } from '@/lib/db';
 import { checkRateLimit, checkDuplicateSubmission } from '@/lib/rateLimit';
 import { notifyNewLead } from '@/lib/notifications';
-import { getClientIp, cleanText, isValidEmail, isValidPhone, sanitizeHtml } from '@/lib/security';
+import { getClientIp, cleanText, sanitizeHtml } from '@/lib/security';
+import { validateQuotePayload } from '@/lib/validation';
 
 export async function POST(req: NextRequest) {
   try {
     const ip = getClientIp(req);
 
-    // 1. Rate Limit Check (Max 5 requests per 10 mins per IP)
     const rateCheck = checkRateLimit(ip, 5, 10 * 60 * 1000);
     if (!rateCheck.allowed) {
       return NextResponse.json(
@@ -22,47 +22,21 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Invalid submission data.' }, { status: 400 });
     }
 
-    // 2. Anti-Bot Honeypot Trap
     if (body.hp_website_trap || body.b_url) {
       return NextResponse.json({ error: 'Bot activity detected.' }, { status: 400 });
     }
 
-    // 3. Strict Input Sanitization & Bounds Checking
-    const name = cleanText(body.name, 100);
-    const email = cleanText(body.email, 120).toLowerCase();
-    const phone = cleanText(body.phone, 25);
-    const company = body.company ? cleanText(body.company, 120) : undefined;
-    const requiredService = cleanText(body.requiredService, 100);
-    const projectScope = cleanText(body.projectScope || 'New Project', 100);
-    const estimatedBudget = cleanText(body.estimatedBudget || 'Flexible', 60);
-    const expectedTimeline = cleanText(body.expectedTimeline || 'Flexible', 60);
-    const additionalRequirements = cleanText(body.additionalRequirements, 3000);
-
-    // 4. Validate Required Fields
-    if (!name || !email || !phone || !requiredService || !additionalRequirements) {
+    const validation = validateQuotePayload(body as Record<string, unknown>);
+    if (!validation.valid || !validation.data) {
       return NextResponse.json(
-        { error: 'Please provide all required proposal specifications.' },
+        { error: validation.error || 'Please provide all required quotation details.' },
         { status: 400 }
       );
     }
 
-    // 5. Strict Email & Phone Format Validation
-    if (!isValidEmail(email)) {
-      return NextResponse.json(
-        { error: 'Please enter a valid email address.' },
-        { status: 400 }
-      );
-    }
+    const input = validation.data;
 
-    if (!isValidPhone(phone)) {
-      return NextResponse.json(
-        { error: 'Please enter a valid phone number (e.g. +91 9876543210).' },
-        { status: 400 }
-      );
-    }
-
-    // 6. Duplicate Submission Lock
-    const hash = `${email}_${requiredService}_${additionalRequirements.slice(0, 30)}`;
+    const hash = `${input.email}_${input.requiredService}_${input.additionalRequirements.slice(0, 30)}`;
     if (checkDuplicateSubmission(ip, hash, 60 * 1000)) {
       return NextResponse.json(
         { error: 'Your quotation request has already been registered. A proposal is being generated.' },
@@ -70,30 +44,32 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 7. Save Sanitized Record to Database
     const quote = dbQuotes.create({
-      name: sanitizeHtml(name),
-      email: email,
-      phone: sanitizeHtml(phone),
-      company: company ? sanitizeHtml(company) : undefined,
-      requiredService: sanitizeHtml(requiredService),
-      projectScope: sanitizeHtml(projectScope),
-      estimatedBudget: sanitizeHtml(estimatedBudget),
-      expectedTimeline: sanitizeHtml(expectedTimeline),
-      additionalRequirements: sanitizeHtml(additionalRequirements),
+      name: sanitizeHtml(input.name),
+      email: input.email,
+      phone: input.phone ? sanitizeHtml(input.phone) : undefined,
+      company: input.company ? sanitizeHtml(input.company) : undefined,
+      requiredService: sanitizeHtml(input.requiredService),
+      projectScope: sanitizeHtml(input.projectScope),
+      estimatedBudget: sanitizeHtml(input.estimatedBudget),
+      expectedTimeline: sanitizeHtml(input.expectedTimeline),
+      additionalRequirements: sanitizeHtml(input.additionalRequirements),
       visitorId: body.visitorId ? cleanText(body.visitorId, 64) : undefined,
       ipAddress: ip,
+      dpdpConsent: true,
+      consentTimestamp: new Date().toISOString(),
+      consentPurpose: 'Project Quotation Request',
     });
 
-    // 8. Dispatch Lead Notification
-    await notifyNewLead('Quote', quote);
+    const emailResult = await notifyNewLead('Quote', quote as unknown as Record<string, unknown>);
 
     return NextResponse.json({
       success: true,
       id: quote.id,
+      emailStatus: emailResult.status,
       message: 'Quotation request received successfully.',
     });
-  } catch (error: any) {
+  } catch {
     return NextResponse.json(
       { error: 'Failed to submit quote request. Please try again shortly.' },
       { status: 500 }

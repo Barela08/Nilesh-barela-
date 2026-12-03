@@ -163,6 +163,10 @@ export async function POST(req: NextRequest) {
       seoDescription,
       gallery,
       videos,
+      trialEnabled: Boolean(body.trialEnabled),
+      trialDuration: cleanText(body.trialDuration, 60),
+      isIllustrativePreview: Boolean(body.isIllustrativePreview),
+      displayOrder: typeof body.displayOrder === 'number' ? body.displayOrder : undefined,
     });
 
     dbAdminActivity.log({
@@ -223,6 +227,12 @@ export async function PUT(req: NextRequest) {
     if (body.githubUrl !== undefined) updates.githubUrl = sanitizeProjectUrl(body.githubUrl, 300);
     if (body.seoTitle !== undefined) updates.seoTitle = cleanText(body.seoTitle, 150);
     if (body.seoDescription !== undefined) updates.seoDescription = cleanText(body.seoDescription, 250);
+    if (body.trialEnabled !== undefined) updates.trialEnabled = Boolean(body.trialEnabled);
+    if (body.trialDuration !== undefined) updates.trialDuration = cleanText(body.trialDuration, 60);
+    if (body.isIllustrativePreview !== undefined) updates.isIllustrativePreview = Boolean(body.isIllustrativePreview);
+    if (body.displayOrder !== undefined && Number.isFinite(Number(body.displayOrder))) {
+      updates.displayOrder = Number(body.displayOrder);
+    }
 
     if (body.gallery !== undefined && Array.isArray(body.gallery)) {
       updates.gallery = body.gallery.map((g: any, idx: number) => ({
@@ -322,6 +332,8 @@ export async function PATCH(req: NextRequest) {
       if (body.visibility !== undefined) updates.visibility = body.visibility;
       if (body.featured !== undefined) updates.featured = Boolean(body.featured);
       if (body.status !== undefined) updates.status = cleanText(body.status, 100);
+      if (body.trialEnabled !== undefined) updates.trialEnabled = Boolean(body.trialEnabled);
+      if (body.trialDuration !== undefined) updates.trialDuration = cleanText(body.trialDuration, 60);
 
       const updated = dbProjects.update(body.id, updates);
       if (!updated) {

@@ -154,7 +154,7 @@ export function validateFreeTrialPayload(body: Record<string, unknown>): Validat
   if (!projectId && !projectTitle) {
     return { valid: false, error: 'Please select a project for your free trial.' };
   }
-  if (body.dpdpConsent === false) {
+  if (body.dpdpConsent !== true && body.privacyConsent !== true) {
     return { valid: false, error: 'Please confirm privacy consent before submitting.' };
   }
 
@@ -201,7 +201,7 @@ export function validateEnquiryPayload(body: Record<string, unknown>): Validatio
   if (!isValidOptionalPhone(phone)) {
     return { valid: false, error: 'Please enter a valid phone number or leave it blank.' };
   }
-  if (body.dpdpConsent === false) {
+  if (body.dpdpConsent !== true && body.privacyConsent !== true) {
     return { valid: false, error: 'Please confirm privacy consent before submitting.' };
   }
 
@@ -252,7 +252,7 @@ export function validateQuotePayload(body: Record<string, unknown>): ValidationR
   if (!isValidOptionalPhone(phone)) {
     return { valid: false, error: 'Please enter a valid phone number or leave it blank.' };
   }
-  if (body.dpdpConsent === false) {
+  if (body.dpdpConsent !== true && body.privacyConsent !== true) {
     return { valid: false, error: 'Please confirm privacy consent before submitting.' };
   }
 
@@ -307,7 +307,7 @@ export function validateAppointmentPayload(
   if (!isValidOptionalPhone(phone)) {
     return { valid: false, error: 'Please enter a valid phone number or leave it blank.' };
   }
-  if (body.dpdpConsent === false) {
+  if (body.dpdpConsent !== true && body.privacyConsent !== true) {
     return { valid: false, error: 'Please confirm privacy consent before submitting.' };
   }
 

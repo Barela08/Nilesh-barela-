@@ -1,14 +1,26 @@
 {
-  "hp_s_5z9bz0ke_mwos9o5p": {
-    "sessionId": "hp_s_5z9bz0ke_mwos9o5p",
-    "visitorId": "hp_v_06ulvgql_mwos9o5o",
+  "hp_s_uqqg0a3x_mx7imq23": {
+    "sessionId": "hp_s_uqqg0a3x_mx7imq23",
+    "visitorId": "hp_v_p041nrns_mx7imq23",
     "currentPath": "/",
     "entryPath": "/",
     "device": "desktop",
     "browser": "Chrome",
-    "os": "Windows",
-    "startedAt": "2026-11-20T09:35:13.565Z",
-    "lastHeartbeat": "2026-11-20T09:35:13.565Z",
+    "os": "Linux",
+    "startedAt": "2026-12-03T12:13:06.312Z",
+    "lastHeartbeat": "2026-12-03T12:14:01.400Z",
+    "totalPageviews": 5
+  },
+  "hp_s_tidkbbgm_mx7isz5i": {
+    "sessionId": "hp_s_tidkbbgm_mx7isz5i",
+    "visitorId": "hp_v_7tvxrgy4_mx7isz5i",
+    "currentPath": "/portfolio",
+    "entryPath": "/portfolio",
+    "device": "desktop",
+    "browser": "Chrome",
+    "os": "Linux",
+    "startedAt": "2026-12-03T12:17:56.838Z",
+    "lastHeartbeat": "2026-12-03T12:17:56.838Z",
     "totalPageviews": 1
   }
 }

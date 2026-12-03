@@ -51,9 +51,9 @@ export default function DPDPConsentBanner() {
   return (
     <aside
       aria-label="Privacy and DPDP Act Consent"
-      className="fixed bottom-4 left-4 right-4 md:left-6 md:right-auto md:max-w-xl z-50 animate-in fade-in slide-in-from-bottom-5 duration-300"
+      className="fixed bottom-3 left-3 right-3 md:bottom-4 md:left-6 md:right-auto md:max-w-lg z-40 animate-in fade-in slide-in-from-bottom-5 duration-300"
     >
-      <div className="p-4 sm:p-5 rounded-2xl bg-[#0F1624]/95 border border-[#1E293B] shadow-2xl backdrop-blur-md text-[#E8EDF5]">
+      <div className="p-3.5 sm:p-5 rounded-2xl bg-[#0F1624]/95 border border-[#1E293B] shadow-2xl backdrop-blur-md text-[#E8EDF5]">
         <div className="flex items-start justify-between gap-3 mb-2">
           <div className="flex items-center space-x-2 text-xs font-mono text-[#00E676]">
             <ShieldCheck className="w-4 h-4 flex-shrink-0" />

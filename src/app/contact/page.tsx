@@ -128,7 +128,9 @@ export default function ContactPage() {
             <p className="text-xs text-[#9AA3B8] mb-6">
               Fill in your details below and our team will get back to you within 24 business hours.
             </p>
-            <ContactForm defaultService="website-development" />
+            <React.Suspense fallback={<div className="text-xs text-[#9AA3B8]">Loading form...</div>}>
+              <ContactForm />
+            </React.Suspense>
           </div>
 
         </div>

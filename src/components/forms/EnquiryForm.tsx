@@ -1,57 +1,74 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
-import { useRouter } from 'next/navigation';
-import { Send, AlertCircle, MessageCircle, CheckCircle2 } from 'lucide-react';
-import { servicesData } from '@/data/services';
-import { productsData } from '@/data/products';
-import { trackWhatsAppClick } from '@/lib/analytics';
-import { trackFormStage, getAnonymousVisitorId, getAnonymousSessionId } from '@/components/shared/VisitorTracker';
+import React, { useState, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
+import { Send, Loader2, AlertCircle, ShieldCheck } from 'lucide-react';
+import { getVisitorId } from '@/components/shared/VisitorTracker';
 
-interface Props {
-  defaultService?: string;
-}
+const AGENCY_SERVICES = [
+  'Website Development',
+  'Android & iOS App Development',
+  'Custom Software Development',
+  'Restaurant Management Systems',
+  'QR Menu Management Systems',
+  'ERP & CRM Development',
+  'Business Automation',
+  'E-commerce Development',
+  'AI-Powered Business Solutions',
+  'Portfolio & Business Websites',
+];
 
-export default function EnquiryForm({ defaultService = '' }: Props) {
+export default function EnquiryForm({ defaultService }: { defaultService?: string } = {}) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const hasStartedRef = useRef(false);
-  const isSubmittedRef = useRef(false);
 
-  useEffect(() => {
-    trackFormStage('enquiry', 'viewed');
-    const handleBeforeUnload = () => {
-      if (hasStartedRef.current && !isSubmittedRef.current) {
-        trackFormStage('enquiry', 'abandoned');
-      }
-    };
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => {
-      if (hasStartedRef.current && !isSubmittedRef.current) {
-        trackFormStage('enquiry', 'abandoned');
-      }
-      window.removeEventListener('beforeunload', handleBeforeUnload);
-    };
-  }, []);
+  const initialService =
+    (defaultService &&
+      AGENCY_SERVICES.find((s) =>
+        s.toLowerCase().includes(defaultService.replace(/-/g, ' ').toLowerCase())
+      )) ||
+    'Website Development';
 
   const [formData, setFormData] = useState({
     name: '',
-    phone: '',
     email: '',
-    interestedService: defaultService || 'website-development',
+    phone: '',
+    interestedService: initialService,
     message: '',
-    privacyConsent: true,
+    privacyConsent: false,
+    hp_website_trap: '',
   });
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-    if (!hasStartedRef.current) {
-      hasStartedRef.current = true;
-      trackFormStage('enquiry', 'started');
+  useEffect(() => {
+    const projectParam = searchParams.get('project');
+    const serviceParam = searchParams.get('service');
+
+    if (projectParam) {
+      setFormData((prev) => ({
+        ...prev,
+        interestedService: prev.interestedService,
+        message: prev.message || `I would like to request a similar project to: ${projectParam}.`,
+      }));
     }
+    if (serviceParam) {
+      const matched = AGENCY_SERVICES.find(
+        (s) => s.toLowerCase().includes(serviceParam.toLowerCase().replace(/-/g, ' '))
+      );
+      if (matched) {
+        setFormData((prev) => ({ ...prev, interestedService: matched }));
+      }
+    }
+  }, [searchParams]);
+
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
+  ) => {
     const { name, value, type } = e.target;
     if (type === 'checkbox') {
-      const checked = (e.target as HTMLInputElement).checked;
+      const { checked } = e.target as HTMLInputElement;
       setFormData((prev) => ({ ...prev, [name]: checked }));
     } else {
       setFormData((prev) => ({ ...prev, [name]: value }));
@@ -62,196 +79,188 @@ export default function EnquiryForm({ defaultService = '' }: Props) {
     e.preventDefault();
     setError('');
 
-    if (!formData.name.trim() || !formData.phone.trim() || !formData.email.trim() || !formData.message.trim()) {
-      setError('Please fill in your name, phone number, email, and project requirement.');
-      return;
-    }
-
     if (!formData.privacyConsent) {
-      setError('Please confirm that you agree to be contacted regarding this enquiry.');
+      setError('Please confirm your consent to our Privacy Policy before submitting.');
       return;
     }
 
     setLoading(true);
-
     try {
-      const visitorId = getAnonymousVisitorId();
-      const sessionId = getAnonymousSessionId();
-
       const res = await fetch('/api/enquiry', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...formData, visitorId, sessionId }),
+        body: JSON.stringify({
+          name: formData.name,
+          email: formData.email,
+          phone: formData.phone || undefined,
+          interestedService: formData.interestedService,
+          message: formData.message,
+          dpdpConsent: formData.privacyConsent,
+          hp_website_trap: formData.hp_website_trap,
+          visitorId: getVisitorId(),
+        }),
       });
 
-      const result = await res.json();
-
+      const data = await res.json();
       if (!res.ok) {
-        trackFormStage('enquiry', 'failed');
-        throw new Error(result.error || 'Failed to submit enquiry. Please try again.');
+        throw new Error(data.error || 'Failed to submit enquiry.');
       }
 
-      isSubmittedRef.current = true;
-      trackFormStage('enquiry', 'submitted', result.id);
-
-      router.push(`/enquiry-confirmation?id=${result.id}&name=${encodeURIComponent(formData.name)}`);
-    } catch (err: any) {
-      trackFormStage('enquiry', 'failed');
-      setError(err.message || 'An unexpected error occurred. Please contact us directly on WhatsApp.');
+      router.push(`/enquiry-confirmation?id=${encodeURIComponent(data.id)}`);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
       setLoading(false);
     }
   };
 
   return (
-    <div className="space-y-6">
+    <form onSubmit={handleSubmit} className="space-y-5">
       {error && (
-        <div className="p-4 rounded-xl bg-red-950/40 border border-red-500/40 text-red-300 text-sm flex items-center space-x-3">
-          <AlertCircle className="w-5 h-5 flex-shrink-0 text-red-400" />
+        <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs flex items-center space-x-2">
+          <AlertCircle className="w-4 h-4 flex-shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-5">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          {/* Full Name */}
-          <div>
-            <label className="block text-xs font-mono font-medium text-[#9AA3B8] uppercase mb-1.5">
-              Your Name / Business Name <span className="text-[#00E676]">*</span>
-            </label>
-            <input
-              type="text"
-              name="name"
-              required
-              value={formData.name}
-              onChange={handleChange}
-              placeholder="e.g. Nilesh Patel"
-              className="w-full bg-[#080B12] border border-[#1E293B] rounded-xl px-4 py-3 text-sm text-white placeholder-[#64748B] focus:border-[#00E676] focus:ring-1 focus:ring-[#00E676] transition-colors"
-            />
-          </div>
-
-          {/* WhatsApp / Phone */}
-          <div>
-            <label className="block text-xs font-mono font-medium text-[#9AA3B8] uppercase mb-1.5">
-              WhatsApp / Mobile Number <span className="text-[#00E676]">*</span>
-            </label>
-            <input
-              type="tel"
-              name="phone"
-              required
-              value={formData.phone}
-              onChange={handleChange}
-              placeholder="e.g. +91 7414935405"
-              className="w-full bg-[#080B12] border border-[#1E293B] rounded-xl px-4 py-3 text-sm text-white placeholder-[#64748B] focus:border-[#00E676] focus:ring-1 focus:ring-[#00E676] transition-colors"
-            />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          {/* Email */}
-          <div>
-            <label className="block text-xs font-mono font-medium text-[#9AA3B8] uppercase mb-1.5">
-              Email Address <span className="text-[#00E676]">*</span>
-            </label>
-            <input
-              type="email"
-              name="email"
-              required
-              value={formData.email}
-              onChange={handleChange}
-              placeholder="e.g. contact@yourbusiness.com"
-              className="w-full bg-[#080B12] border border-[#1E293B] rounded-xl px-4 py-3 text-sm text-white placeholder-[#64748B] focus:border-[#00E676] focus:ring-1 focus:ring-[#00E676] transition-colors"
-            />
-          </div>
-
-          {/* Service / Software Needed */}
-          <div>
-            <label className="block text-xs font-mono font-medium text-[#9AA3B8] uppercase mb-1.5">
-              Service or Software Needed <span className="text-[#00E676]">*</span>
-            </label>
-            <select
-              name="interestedService"
-              value={formData.interestedService}
-              onChange={handleChange}
-              className="w-full bg-[#080B12] border border-[#1E293B] rounded-xl px-4 py-3 text-sm text-white focus:border-[#00E676] focus:ring-1 focus:ring-[#00E676] transition-colors"
-            >
-              <optgroup label="Software Development Services">
-                {servicesData.map((s) => (
-                  <option key={s.slug} value={s.slug}>{s.title}</option>
-                ))}
-              </optgroup>
-              <optgroup label="Management Software Solutions">
-                {productsData.map((p) => (
-                  <option key={p.slug} value={p.slug}>{p.title}</option>
-                ))}
-              </optgroup>
-            </select>
-          </div>
-        </div>
-
-        {/* Project Requirement */}
-        <div>
-          <label className="block text-xs font-mono font-medium text-[#9AA3B8] uppercase mb-1.5">
-            Brief Project Requirement <span className="text-[#00E676]">*</span>
-          </label>
-          <textarea
-            name="message"
-            required
-            rows={3}
-            value={formData.message}
-            onChange={handleChange}
-            placeholder="Tell us what you want to build (e.g. Corporate website for my clinic, Android delivery app, or Restaurant billing software)..."
-            className="w-full bg-[#080B12] border border-[#1E293B] rounded-xl px-4 py-3 text-sm text-white placeholder-[#64748B] focus:border-[#00E676] focus:ring-1 focus:ring-[#00E676] transition-colors"
-          ></textarea>
-        </div>
-
-        {/* Compact Consent */}
-        <div className="flex items-center space-x-3 pt-1">
-          <input
-            type="checkbox"
-            id="privacyConsent"
-            name="privacyConsent"
-            checked={formData.privacyConsent}
-            onChange={handleChange}
-            className="h-4 w-4 rounded border-[#1E293B] text-[#00E676] focus:ring-[#00E676] bg-[#080B12] cursor-pointer"
-          />
-          <label htmlFor="privacyConsent" className="text-xs text-[#9AA3B8] cursor-pointer select-none">
-            I agree to receive a project quote and consultation via WhatsApp/Email under the <a href="/privacy-policy" target="_blank" className="text-[#00E676] underline">Privacy Policy</a>.
-          </label>
-        </div>
-
-        {/* Submit Button */}
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full py-4 rounded-xl font-mono text-sm font-bold uppercase tracking-wider bg-gradient-to-r from-[#00E676] to-[#00c853] text-[#080B12] hover:opacity-95 transition-all shadow-glow-green flex items-center justify-center space-x-2 disabled:opacity-50"
-        >
-          {loading ? (
-            <span>Sending Project Enquiry...</span>
-          ) : (
-            <>
-              <span>Send Project Enquiry</span>
-              <Send className="w-4 h-4" />
-            </>
-          )}
-        </button>
-      </form>
-
-      {/* Direct WhatsApp Fast-Track */}
-      <div className="pt-4 border-t border-[#1E293B] text-center">
-        <p className="text-xs text-[#9AA3B8] mb-3">
-          Prefer an instant chat with Nilesh Barela?
-        </p>
-        <a
-          href="https://wa.me/917414935405?text=Hi%20Nilesh%2C%20I%20have%20a%20project%20enquiry%20for%20HackifyPro."
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={() => trackWhatsAppClick('enquiry_form_instant')}
-          className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-[#00E676]/10 border border-[#00E676]/30 text-xs font-mono font-bold text-[#00E676] hover:bg-[#00E676] hover:text-[#080B12] transition-all"
-        >
-          <MessageCircle className="w-4 h-4" />
-          <span>Chat Directly on WhatsApp (+91 7414935405)</span>
-        </a>
+      {/* Honeypot */}
+      <div className="hidden" aria-hidden="true">
+        <input
+          type="text"
+          name="hp_website_trap"
+          value={formData.hp_website_trap}
+          onChange={handleChange}
+          tabIndex={-1}
+          autoComplete="off"
+        />
       </div>
-    </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label htmlFor="enq-name" className="block text-xs font-mono text-[#9AA3B8] mb-1.5">
+            Full Name *
+          </label>
+          <input
+            id="enq-name"
+            type="text"
+            name="name"
+            required
+            placeholder="Your full name"
+            value={formData.name}
+            onChange={handleChange}
+            className="w-full px-4 py-3 rounded-xl bg-[#080B12] border border-[#1E293B] text-white text-sm focus:border-[#00E676] focus:outline-none transition-colors"
+          />
+        </div>
+        <div>
+          <label htmlFor="enq-email" className="block text-xs font-mono text-[#9AA3B8] mb-1.5">
+            Email Address *
+          </label>
+          <input
+            id="enq-email"
+            type="email"
+            name="email"
+            required
+            placeholder="you@company.com"
+            value={formData.email}
+            onChange={handleChange}
+            className="w-full px-4 py-3 rounded-xl bg-[#080B12] border border-[#1E293B] text-white text-sm focus:border-[#00E676] focus:outline-none transition-colors"
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label htmlFor="enq-service" className="block text-xs font-mono text-[#9AA3B8] mb-1.5">
+            Service Required *
+          </label>
+          <select
+            id="enq-service"
+            name="interestedService"
+            required
+            value={formData.interestedService}
+            onChange={handleChange}
+            className="w-full px-4 py-3 rounded-xl bg-[#080B12] border border-[#1E293B] text-white text-sm focus:border-[#00E676] focus:outline-none transition-colors"
+          >
+            {AGENCY_SERVICES.map((service) => (
+              <option key={service} value={service}>
+                {service}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="enq-phone" className="block text-xs font-mono text-[#9AA3B8] mb-1.5">
+            Phone / WhatsApp <span className="text-[#64748B]">(Optional)</span>
+          </label>
+          <input
+            id="enq-phone"
+            type="tel"
+            name="phone"
+            placeholder="+91 9876543210"
+            value={formData.phone}
+            onChange={handleChange}
+            className="w-full px-4 py-3 rounded-xl bg-[#080B12] border border-[#1E293B] text-white text-sm focus:border-[#00E676] focus:outline-none transition-colors"
+          />
+        </div>
+      </div>
+
+      <div>
+        <label htmlFor="enq-message" className="block text-xs font-mono text-[#9AA3B8] mb-1.5">
+          Short Project Description *
+        </label>
+        <textarea
+          id="enq-message"
+          name="message"
+          required
+          rows={4}
+          placeholder="Tell us what you want to build, key features needed, or any questions..."
+          value={formData.message}
+          onChange={handleChange}
+          className="w-full px-4 py-3 rounded-xl bg-[#080B12] border border-[#1E293B] text-white text-sm focus:border-[#00E676] focus:outline-none transition-colors resize-none"
+        />
+      </div>
+
+      <div className="flex items-start space-x-3 p-3.5 rounded-xl bg-[#080B12]/70 border border-[#1E293B]">
+        <input
+          type="checkbox"
+          id="enq-consent"
+          name="privacyConsent"
+          required
+          checked={formData.privacyConsent}
+          onChange={handleChange}
+          className="mt-0.5 rounded bg-[#080B12] border-[#1E293B] text-[#00E676] focus:ring-0"
+        />
+        <label htmlFor="enq-consent" className="text-xs text-[#9AA3B8] leading-relaxed cursor-pointer">
+          I agree to the{' '}
+          <Link href="/privacy-policy" className="text-[#00E676] hover:underline">
+            Privacy Policy
+          </Link>{' '}
+          and consent to HackifyPro contacting me regarding this enquiry.
+        </label>
+      </div>
+
+      <button
+        type="submit"
+        disabled={loading}
+        className="w-full py-3.5 px-6 rounded-xl bg-[#00E676] text-[#080B12] font-mono font-bold text-sm uppercase tracking-wider hover:bg-[#00d66d] transition-colors flex items-center justify-center space-x-2 disabled:opacity-60"
+      >
+        {loading ? (
+          <>
+            <Loader2 className="w-4 h-4 animate-spin" />
+            <span>Sending Enquiry...</span>
+          </>
+        ) : (
+          <>
+            <Send className="w-4 h-4" />
+            <span>Send Project Enquiry</span>
+          </>
+        )}
+      </button>
+
+      <div className="flex items-center justify-center space-x-2 text-[11px] text-[#64748B]">
+        <ShieldCheck className="w-3.5 h-3.5 text-[#00E676]" />
+        <span>Fast response from the HackifyPro engineering team. No spam.</span>
+      </div>
+    </form>
   );
 }

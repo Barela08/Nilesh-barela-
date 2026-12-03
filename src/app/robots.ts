@@ -7,9 +7,12 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: '*',
         allow: '/',
         disallow: [
+          '/admin',
+          '/api/',
           '/appointment-confirmation',
           '/enquiry-confirmation',
           '/request-received',
+          '/trial-confirmation',
           '/confirmation',
         ],
       },

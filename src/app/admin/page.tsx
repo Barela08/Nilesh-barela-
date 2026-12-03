@@ -65,6 +65,8 @@ import {
 } from 'lucide-react';
 import { PortfolioProject, ProjectGalleryImage, ProjectVideo } from '@/data/portfolio';
 import { VisitorProfile } from '@/lib/visitorIntelligence';
+import CentralizedLeadsPanel, { UnifiedLeadType } from '@/components/admin/CentralizedLeadsPanel';
+import EmailLogsPanel from '@/components/admin/EmailLogsPanel';
 
 // Upload Queue Item Interface
 interface UploadQueueItem {
@@ -113,6 +115,9 @@ const INITIAL_PROJECT_FORM: Partial<PortfolioProject> & {
   githubUrl: '',
   seoTitle: '',
   seoDescription: '',
+  trialEnabled: false,
+  trialDuration: '',
+  isIllustrativePreview: false,
   galleryItems: [],
   videoItems: []
 };
@@ -139,11 +144,11 @@ export default function AdminDashboardPage() {
 
   // Active Main Navigation Tab
   const [currentTab, setCurrentTab] = useState<
-    'dashboard' | 'projects' | 'media' | 'analytics' | 'visitors' | 'leads' | 'content' | 'system'
+    'dashboard' | 'projects' | 'media' | 'analytics' | 'visitors' | 'leads' | 'emails' | 'content' | 'system'
   >('dashboard');
 
   // Leads CRM Subtab
-  const [leadTab, setLeadTab] = useState<'appointments' | 'enquiries' | 'quotes'>('appointments');
+  const [leadTab, setLeadTab] = useState<'all' | UnifiedLeadType>('all');
   const [appointmentViewMode, setAppointmentViewMode] = useState<'list' | 'calendar'>('list');
   const [leadsSearch, setLeadsSearch] = useState('');
   const [leadsStatusFilter, setLeadsStatusFilter] = useState('all');
@@ -156,20 +161,40 @@ export default function AdminDashboardPage() {
     appointments: any[];
     enquiries: any[];
     quotes: any[];
+    trials: any[];
     metrics: {
       totalLeads: number;
       totalAppointments: number;
       totalEnquiries: number;
       totalQuotes: number;
+      totalTrials: number;
+      pendingAppointments: number;
       newAppointments: number;
       newEnquiries: number;
       newQuotes: number;
+      newTrials: number;
+      contactedLeads: number;
+      convertedCustomers: number;
     };
   }>({
     appointments: [],
     enquiries: [],
     quotes: [],
-    metrics: { totalLeads: 0, totalAppointments: 0, totalEnquiries: 0, totalQuotes: 0, newAppointments: 0, newEnquiries: 0, newQuotes: 0 },
+    trials: [],
+    metrics: {
+      totalLeads: 0,
+      totalAppointments: 0,
+      totalEnquiries: 0,
+      totalQuotes: 0,
+      totalTrials: 0,
+      pendingAppointments: 0,
+      newAppointments: 0,
+      newEnquiries: 0,
+      newQuotes: 0,
+      newTrials: 0,
+      contactedLeads: 0,
+      convertedCustomers: 0,
+    },
   });
 
   // Projects State
@@ -419,7 +444,27 @@ export default function AdminDashboardPage() {
       });
       if (res.ok) {
         const json = await res.json();
-        setLeadsData(json.data);
+        const data = json.data || {};
+        setLeadsData({
+          appointments: data.appointments || [],
+          enquiries: data.enquiries || [],
+          quotes: data.quotes || [],
+          trials: data.trials || [],
+          metrics: {
+            totalLeads: data.metrics?.totalLeads ?? 0,
+            totalAppointments: data.metrics?.totalAppointments ?? 0,
+            totalEnquiries: data.metrics?.totalEnquiries ?? 0,
+            totalQuotes: data.metrics?.totalQuotes ?? 0,
+            totalTrials: data.metrics?.totalTrials ?? 0,
+            pendingAppointments: data.metrics?.pendingAppointments ?? 0,
+            newAppointments: data.metrics?.newAppointments ?? 0,
+            newEnquiries: data.metrics?.newEnquiries ?? 0,
+            newQuotes: data.metrics?.newQuotes ?? 0,
+            newTrials: data.metrics?.newTrials ?? 0,
+            contactedLeads: data.metrics?.contactedLeads ?? 0,
+            convertedCustomers: data.metrics?.convertedCustomers ?? 0,
+          },
+        });
       } else if (res.status === 401) {
         handleLogout();
       }
@@ -525,6 +570,9 @@ export default function AdminDashboardPage() {
       githubUrl: proj.githubUrl || '',
       seoTitle: proj.seoTitle || '',
       seoDescription: proj.seoDescription || '',
+      trialEnabled: proj.trialEnabled ?? false,
+      trialDuration: proj.trialDuration || '',
+      isIllustrativePreview: proj.isIllustrativePreview ?? false,
       galleryItems: proj.gallery || [],
       videoItems: proj.videos || []
     });
@@ -639,6 +687,9 @@ export default function AdminDashboardPage() {
       githubUrl: projectForm.githubUrl,
       seoTitle: projectForm.seoTitle,
       seoDescription: projectForm.seoDescription,
+      trialEnabled: Boolean(projectForm.trialEnabled),
+      trialDuration: projectForm.trialDuration?.trim() || '',
+      isIllustrativePreview: Boolean(projectForm.isIllustrativePreview),
       gallery: projectForm.galleryItems,
       videos: projectForm.videoItems
     };
@@ -1040,10 +1091,10 @@ export default function AdminDashboardPage() {
   const filteredAppointments = useMemo(() => {
     return leadsData.appointments.filter((a) => {
       const matchesSearch =
-        a.fullName.toLowerCase().includes(leadsSearch.toLowerCase()) ||
-        a.email.toLowerCase().includes(leadsSearch.toLowerCase()) ||
-        a.phone.includes(leadsSearch) ||
-        a.serviceRequired.toLowerCase().includes(leadsSearch.toLowerCase());
+        (a.fullName || '').toLowerCase().includes(leadsSearch.toLowerCase()) ||
+        (a.email || '').toLowerCase().includes(leadsSearch.toLowerCase()) ||
+        (a.phone || '').includes(leadsSearch) ||
+        (a.serviceRequired || '').toLowerCase().includes(leadsSearch.toLowerCase());
       const matchesStatus = leadsStatusFilter === 'all' || a.status === leadsStatusFilter;
       return matchesSearch && matchesStatus;
     });
@@ -1052,11 +1103,11 @@ export default function AdminDashboardPage() {
   const filteredEnquiries = useMemo(() => {
     return leadsData.enquiries.filter((e) => {
       const matchesSearch =
-        e.name.toLowerCase().includes(leadsSearch.toLowerCase()) ||
-        e.email.toLowerCase().includes(leadsSearch.toLowerCase()) ||
-        e.phone.includes(leadsSearch) ||
-        e.interestedService.toLowerCase().includes(leadsSearch.toLowerCase()) ||
-        e.message.toLowerCase().includes(leadsSearch.toLowerCase());
+        (e.name || '').toLowerCase().includes(leadsSearch.toLowerCase()) ||
+        (e.email || '').toLowerCase().includes(leadsSearch.toLowerCase()) ||
+        (e.phone || '').includes(leadsSearch) ||
+        (e.interestedService || '').toLowerCase().includes(leadsSearch.toLowerCase()) ||
+        (e.message || '').toLowerCase().includes(leadsSearch.toLowerCase());
       const matchesStatus = leadsStatusFilter === 'all' || e.status === leadsStatusFilter;
       return matchesSearch && matchesStatus;
     });
@@ -1065,11 +1116,11 @@ export default function AdminDashboardPage() {
   const filteredQuotes = useMemo(() => {
     return leadsData.quotes.filter((q) => {
       const matchesSearch =
-        q.name.toLowerCase().includes(leadsSearch.toLowerCase()) ||
-        q.email.toLowerCase().includes(leadsSearch.toLowerCase()) ||
-        q.phone.includes(leadsSearch) ||
-        q.requiredService.toLowerCase().includes(leadsSearch.toLowerCase()) ||
-        q.projectScope.toLowerCase().includes(leadsSearch.toLowerCase());
+        (q.name || '').toLowerCase().includes(leadsSearch.toLowerCase()) ||
+        (q.email || '').toLowerCase().includes(leadsSearch.toLowerCase()) ||
+        (q.phone || '').includes(leadsSearch) ||
+        (q.requiredService || '').toLowerCase().includes(leadsSearch.toLowerCase()) ||
+        (q.projectScope || '').toLowerCase().includes(leadsSearch.toLowerCase());
       const matchesStatus = leadsStatusFilter === 'all' || q.status === leadsStatusFilter;
       return matchesSearch && matchesStatus;
     });
@@ -1362,6 +1413,7 @@ export default function AdminDashboardPage() {
               { id: 'media', label: 'Media Manager', icon: ImageIcon, badge: mediaList.length },
               { id: 'analytics', label: 'Traffic Analytics', icon: Activity },
               { id: 'leads', label: 'Inquiries & CRM', icon: MessageSquare, badge: leadsData.metrics.totalLeads },
+              { id: 'emails', label: 'Email Logs', icon: Mail },
               { id: 'content', label: 'Content & Links', icon: Globe },
               { id: 'system', label: 'Audit & Security', icon: Shield },
             ].map((tab) => {
@@ -1461,30 +1513,30 @@ export default function AdminDashboardPage() {
 
               {/* Inquiries & Leads Stat */}
               <div 
-                onClick={() => { setCurrentTab('leads'); setLeadTab('enquiries'); }}
+                onClick={() => { setCurrentTab('leads'); setLeadTab('enquiry'); }}
                 className="p-5 rounded-2xl bg-[#0F1624] border border-[#1E293B] hover:border-[#A78BFA]/40 transition-all cursor-pointer group"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono text-[#9AA3B8]">Inquiries</span>
+                  <span className="text-xs font-mono text-[#9AA3B8]">Total Leads &amp; Trials</span>
                   <div className="p-2 rounded-xl bg-[#080B12] text-[#A78BFA]">
                     <MessageSquare className="w-4 h-4" />
                   </div>
                 </div>
                 <div className="text-2xl sm:text-3xl font-heading font-extrabold text-white mt-2">
-                  {leadsData.metrics.totalEnquiries}
+                  {leadsData.metrics.totalLeads}
                 </div>
                 <div className="text-xs font-mono text-[#A78BFA] mt-1">
-                  {leadsData.metrics.newEnquiries} New / Unhandled
+                  {leadsData.metrics.totalEnquiries} Enquiries &bull; {leadsData.metrics.totalTrials} Free Trials
                 </div>
               </div>
 
               {/* Appointments Stat */}
               <div 
-                onClick={() => { setCurrentTab('leads'); setLeadTab('appointments'); }}
+                onClick={() => { setCurrentTab('leads'); setLeadTab('appointment'); }}
                 className="p-5 rounded-2xl bg-[#0F1624] border border-[#1E293B] hover:border-[#00E676]/40 transition-all cursor-pointer group"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono text-[#9AA3B8]">Appointments</span>
+                  <span className="text-xs font-mono text-[#9AA3B8]">Appointments &amp; CRM</span>
                   <div className="p-2 rounded-xl bg-[#080B12] text-[#00E676]">
                     <Calendar className="w-4 h-4" />
                   </div>
@@ -1493,7 +1545,7 @@ export default function AdminDashboardPage() {
                   {leadsData.metrics.totalAppointments}
                 </div>
                 <div className="text-xs font-mono text-[#00E676] mt-1">
-                  {leadsData.appointments.filter((a) => a.status === 'scheduled' || a.status === 'new').length} Scheduled / Pending
+                  {leadsData.metrics.pendingAppointments} Pending &bull; {leadsData.metrics.convertedCustomers} Converted
                 </div>
               </div>
 
@@ -1539,7 +1591,7 @@ export default function AdminDashboardPage() {
                 </button>
 
                 <button
-                  onClick={() => { setCurrentTab('leads'); setLeadTab('enquiries'); }}
+                  onClick={() => { setCurrentTab('leads'); setLeadTab('enquiry'); }}
                   className="px-3.5 py-2 rounded-xl bg-[#141D30] border border-[#1E293B] text-white hover:border-[#A78BFA] text-xs font-mono flex items-center space-x-1.5 transition-colors"
                 >
                   <MessageSquare className="w-3.5 h-3.5 text-[#A78BFA]" />
@@ -1547,11 +1599,19 @@ export default function AdminDashboardPage() {
                 </button>
 
                 <button
-                  onClick={() => { setCurrentTab('leads'); setLeadTab('appointments'); }}
+                  onClick={() => { setCurrentTab('leads'); setLeadTab('appointment'); }}
                   className="px-3.5 py-2 rounded-xl bg-[#141D30] border border-[#1E293B] text-white hover:border-[#00E676] text-xs font-mono flex items-center space-x-1.5 transition-colors"
                 >
                   <Calendar className="w-3.5 h-3.5 text-[#00E676]" />
                   <span>View Appointments</span>
+                </button>
+
+                <button
+                  onClick={() => { setCurrentTab('leads'); setLeadTab('trial'); }}
+                  className="px-3.5 py-2 rounded-xl bg-[#141D30] border border-[#1E293B] text-white hover:border-[#38BDF8] text-xs font-mono flex items-center space-x-1.5 transition-colors"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-[#38BDF8]" />
+                  <span>Free Trials</span>
                 </button>
               </div>
             </div>
@@ -1629,7 +1689,7 @@ export default function AdminDashboardPage() {
                     </h3>
                   </div>
                   <button
-                    onClick={() => { setCurrentTab('leads'); setLeadTab('enquiries'); }}
+                    onClick={() => { setCurrentTab('leads'); setLeadTab('enquiry'); }}
                     className="text-xs font-mono text-[#38BDF8] hover:underline flex items-center space-x-1"
                   >
                     <span>View All</span>
@@ -1646,7 +1706,7 @@ export default function AdminDashboardPage() {
                     {leadsData.enquiries.slice(0, 4).map((enq) => (
                       <div 
                         key={enq.id}
-                        onClick={() => { setSelectedLead(enq); setCurrentTab('leads'); setLeadTab('enquiries'); }}
+                        onClick={() => { setSelectedLead(enq); setCurrentTab('leads'); setLeadTab('enquiry'); }}
                         className="p-3.5 rounded-xl bg-[#080B12] border border-[#1E293B] hover:border-[#38BDF8]/40 transition-all cursor-pointer flex items-center justify-between"
                       >
                         <div>
@@ -1686,7 +1746,7 @@ export default function AdminDashboardPage() {
                     </h3>
                   </div>
                   <button
-                    onClick={() => { setCurrentTab('leads'); setLeadTab('appointments'); }}
+                    onClick={() => { setCurrentTab('leads'); setLeadTab('appointment'); }}
                     className="text-xs font-mono text-[#A78BFA] hover:underline flex items-center space-x-1"
                   >
                     <span>View All</span>
@@ -1703,7 +1763,7 @@ export default function AdminDashboardPage() {
                     {leadsData.appointments.slice(0, 4).map((apt) => (
                       <div 
                         key={apt.id}
-                        onClick={() => { setSelectedLead(apt); setCurrentTab('leads'); setLeadTab('appointments'); }}
+                        onClick={() => { setSelectedLead(apt); setCurrentTab('leads'); setLeadTab('appointment'); }}
                         className="p-3.5 rounded-xl bg-[#080B12] border border-[#1E293B] hover:border-[#A78BFA]/40 transition-all cursor-pointer flex items-center justify-between"
                       >
                         <div>
@@ -2460,129 +2520,27 @@ export default function AdminDashboardPage() {
         )}
 
         {/* ========================================================= */}
-        {/* TAB 6: INQUIRIES & CRM MANAGEMENT */}
+        {/* TAB 6: CENTRALIZED INQUIRIES, TRIALS & CRM MANAGEMENT */}
         {/* ========================================================= */}
         {currentTab === 'leads' && (
-          <div className="space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#1E293B] pb-4">
-              <div className="flex space-x-2">
-                {[
-                  { id: 'appointments', label: 'Appointments', count: leadsData.metrics.totalAppointments, color: '#A78BFA' },
-                  { id: 'enquiries', label: 'General Inquiries', count: leadsData.metrics.totalEnquiries, color: '#38BDF8' },
-                  { id: 'quotes', label: 'Quote Requests', count: leadsData.metrics.totalQuotes, color: '#00E676' },
-                ].map((lt) => (
-                  <button
-                    key={lt.id}
-                    onClick={() => setLeadTab(lt.id as any)}
-                    className={`px-4 py-2 rounded-xl text-xs font-mono flex items-center space-x-2 transition-all ${
-                      leadTab === lt.id ? 'bg-[#141D30] text-white font-bold border border-[#1E293B]' : 'text-[#9AA3B8]'
-                    }`}
-                  >
-                    <span>{lt.label}</span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px]" style={{ backgroundColor: `${lt.color}20`, color: lt.color }}>
-                      {lt.count}
-                    </span>
-                  </button>
-                ))}
-              </div>
+          <CentralizedLeadsPanel
+            enquiries={leadsData.enquiries}
+            appointments={leadsData.appointments}
+            quotes={leadsData.quotes}
+            trials={leadsData.trials}
+            metrics={leadsData.metrics}
+            initialSubTab={leadTab}
+            onRefresh={fetchLeads}
+            onUpdateLead={handleUpdateLead}
+            onDeleteLead={handleDeleteLead}
+          />
+        )}
 
-              {leadTab === 'appointments' && (
-                <div className="flex items-center space-x-1 bg-[#0F1624] p-1 rounded-xl border border-[#1E293B]">
-                  <button
-                    onClick={() => setAppointmentViewMode('list')}
-                    className={`px-3 py-1 rounded-lg text-xs font-mono ${appointmentViewMode === 'list' ? 'bg-[#A78BFA] text-[#080B12] font-bold' : 'text-[#9AA3B8]'}`}
-                  >
-                    List View
-                  </button>
-                  <button
-                    onClick={() => setAppointmentViewMode('calendar')}
-                    className={`px-3 py-1 rounded-lg text-xs font-mono flex items-center space-x-1 ${appointmentViewMode === 'calendar' ? 'bg-[#A78BFA] text-[#080B12] font-bold' : 'text-[#9AA3B8]'}`}
-                  >
-                    <CalendarDays className="w-3.5 h-3.5" />
-                    <span>Calendar</span>
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* List / Calendar content */}
-            {leadTab === 'appointments' && (
-              appointmentViewMode === 'calendar' ? (
-                <div className="space-y-6">
-                  {appointmentsByDate.map(([date, appts]) => (
-                    <div key={date} className="p-5 rounded-2xl bg-[#0F1624] border border-[#1E293B] space-y-3">
-                      <div className="flex items-center space-x-2 text-sm font-mono font-bold text-[#A78BFA]">
-                        <Calendar className="w-4 h-4" />
-                        <span>{date}</span>
-                        <span className="text-xs text-[#9AA3B8]">({appts.length} session(s))</span>
-                      </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                        {appts.map((a) => (
-                          <div 
-                            key={a.id}
-                            onClick={() => setSelectedLead(a)}
-                            className="p-4 rounded-xl bg-[#080B12] border border-[#1E293B] hover:border-[#A78BFA] transition-all cursor-pointer space-y-2"
-                          >
-                            <div className="flex items-center justify-between">
-                              <span className="font-bold text-white text-sm">{a.fullName}</span>
-                              <span className="text-xs font-mono text-[#00E676]">{a.preferredTime}</span>
-                            </div>
-                            <div className="text-xs text-[#9AA3B8]">{a.serviceRequired}</div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {filteredAppointments.map((apt) => (
-                    <div key={apt.id} className="p-5 rounded-2xl bg-[#0F1624] border border-[#1E293B] hover:border-[#A78BFA]/50 transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                      <div className="space-y-1">
-                        <div className="flex items-center space-x-2">
-                          <span className="font-bold text-white text-sm">{apt.fullName}</span>
-                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#1E293B] text-[#9AA3B8] uppercase">{apt.status}</span>
-                        </div>
-                        <div className="text-xs text-[#9AA3B8]">Date: <strong className="text-white">{apt.preferredDate}</strong> at <strong className="text-white">{apt.preferredTime}</strong> &bull; {apt.serviceRequired}</div>
-                      </div>
-                      <div className="flex items-center space-x-2">
-                        <a href={`https://wa.me/${apt.phone.replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 rounded-lg bg-[#00E676]/15 text-[#00E676] text-xs font-mono font-bold">WhatsApp</a>
-                        <button onClick={() => setSelectedLead(apt)} className="px-3 py-1.5 rounded-lg bg-[#080B12] border border-[#1E293B] text-[#A78BFA] text-xs font-mono">Manage</button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )
-            )}
-
-            {leadTab === 'enquiries' && (
-              <div className="space-y-3">
-                {filteredEnquiries.map((enq) => (
-                  <div key={enq.id} className="p-5 rounded-2xl bg-[#0F1624] border border-[#1E293B] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                    <div>
-                      <div className="font-bold text-white text-sm">{enq.name} ({enq.interestedService})</div>
-                      <div className="text-xs text-[#9AA3B8] mt-1">{enq.message}</div>
-                    </div>
-                    <button onClick={() => setSelectedLead(enq)} className="px-3 py-1.5 rounded-lg bg-[#080B12] border border-[#1E293B] text-[#38BDF8] text-xs font-mono">Details</button>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {leadTab === 'quotes' && (
-              <div className="space-y-3">
-                {filteredQuotes.map((q) => (
-                  <div key={q.id} className="p-5 rounded-2xl bg-[#0F1624] border border-[#1E293B] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                    <div>
-                      <div className="font-bold text-white text-sm">{q.name} &bull; Budget: {q.estimatedBudget}</div>
-                      <div className="text-xs text-[#9AA3B8] mt-1">Scope: {q.projectScope}</div>
-                    </div>
-                    <button onClick={() => setSelectedLead(q)} className="px-3 py-1.5 rounded-lg bg-[#080B12] border border-[#1E293B] text-[#00E676] text-xs font-mono">View Quote</button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+        {/* ========================================================= */}
+        {/* TAB 6B: EMAIL NOTIFICATION LOGS */}
+        {/* ========================================================= */}
+        {currentTab === 'emails' && (
+          <EmailLogsPanel />
         )}
 
         {/* ========================================================= */}
@@ -3081,8 +3039,54 @@ export default function AdminDashboardPage() {
                   className="w-full px-3 py-2 rounded-xl bg-[#0F1624] border border-[#1E293B] text-xs text-white font-mono focus:border-[#00E676]"
                 />
                 <p className="text-[11px] font-mono text-[#64748B]">
-                  Clients on your website can click directly to test this demo. External links (https://...) open in a new tab.
+                  Clients on your website can click directly to test this demo. External links (https://...) open in a new tab. Leave empty to show &quot;Demo Coming Soon&quot;.
                 </p>
+              </div>
+
+              {/* FREE TRIAL & PREVIEW SETTINGS */}
+              <div className="p-4 rounded-2xl bg-[#080B12] border border-[#38BDF8]/30 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <label className="flex items-center space-x-2.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(projectForm.trialEnabled)}
+                      onChange={(e) => setProjectForm({ ...projectForm, trialEnabled: e.target.checked })}
+                      className="w-4 h-4 rounded border-[#1E293B] bg-[#0F1624] text-[#00E676]"
+                    />
+                    <span className="text-xs font-mono font-bold text-[#38BDF8] uppercase">
+                      Enable &ldquo;Book Free Trial&rdquo; for this Project
+                    </span>
+                  </label>
+                  <label className="flex items-center space-x-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(projectForm.isIllustrativePreview)}
+                      onChange={(e) => setProjectForm({ ...projectForm, isIllustrativePreview: e.target.checked })}
+                      className="w-4 h-4 rounded border-[#1E293B] bg-[#0F1624] text-[#38BDF8]"
+                    />
+                    <span className="text-xs font-mono text-[#9AA3B8]">
+                      Label cover image as Illustrative UI Preview
+                    </span>
+                  </label>
+                </div>
+
+                {projectForm.trialEnabled && (
+                  <div>
+                    <label className="text-xs font-mono text-[#9AA3B8] block mb-1">
+                      Optional Trial Duration (leave blank if not fixed)
+                    </label>
+                    <input
+                      type="text"
+                      value={projectForm.trialDuration || ''}
+                      onChange={(e) => setProjectForm({ ...projectForm, trialDuration: e.target.value })}
+                      placeholder="e.g. 7-Day Guided Sandbox (leave blank to omit duration)"
+                      className="w-full px-3 py-2 rounded-xl bg-[#0F1624] border border-[#1E293B] text-xs text-white font-mono focus:border-[#38BDF8]"
+                    />
+                    <p className="text-[11px] font-mono text-[#64748B] mt-1">
+                      Only displayed to visitors if explicitly configured here.
+                    </p>
+                  </div>
+                )}
               </div>
 
               {/* Deployment Status & Market */}
@@ -3448,7 +3452,7 @@ export default function AdminDashboardPage() {
             <div className="space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-2 text-white">
                 <div>Email: <strong className="text-[#38BDF8]">{selectedLead.email}</strong></div>
-                <div>Phone: <strong className="text-[#00E676]">{selectedLead.phone}</strong></div>
+                <div>Phone: <strong className="text-[#00E676]">{selectedLead.phone || 'Not provided'}</strong></div>
               </div>
               {selectedLead.serviceRequired && (
                 <div>Service Required: <strong className="text-white">{selectedLead.serviceRequired}</strong></div>

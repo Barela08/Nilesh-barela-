@@ -71,14 +71,14 @@ export interface Appointment {
   id: string;
   fullName: string;
   email: string;
-  phone: string;
+  phone?: string;
   companyName?: string;
   serviceRequired: string;
   preferredDate: string;
   preferredTime: string;
   projectBudget?: string;
   projectDescription: string;
-  status: 'new' | 'contacted' | 'scheduled' | 'completed' | 'cancelled';
+  status: 'new' | 'pending' | 'contacted' | 'scheduled' | 'converted' | 'completed' | 'rejected' | 'archived' | 'cancelled';
   priority?: 'low' | 'medium' | 'high';
   notes?: string;
   meetingLink?: string;
@@ -149,13 +149,13 @@ export interface Enquiry {
   id: string;
   name: string;
   email: string;
-  phone: string;
+  phone?: string;
   company?: string;
   interestedService: string;
   budgetRange?: string;
   timeline?: string;
   message: string;
-  status: 'new' | 'contacted' | 'qualified' | 'converted' | 'closed';
+  status: 'new' | 'pending' | 'contacted' | 'qualified' | 'converted' | 'rejected' | 'archived' | 'closed';
   priority?: 'low' | 'medium' | 'high';
   notes?: string;
   followUpDate?: string;
@@ -226,14 +226,14 @@ export interface QuoteRequest {
   id: string;
   name: string;
   email: string;
-  phone: string;
+  phone?: string;
   company?: string;
   requiredService: string;
   projectScope: string;
   estimatedBudget: string;
   expectedTimeline: string;
   additionalRequirements?: string;
-  status: 'new' | 'estimating' | 'proposal_sent' | 'accepted' | 'declined';
+  status: 'new' | 'pending' | 'contacted' | 'estimating' | 'proposal_sent' | 'converted' | 'accepted' | 'rejected' | 'archived' | 'declined';
   priority?: 'low' | 'medium' | 'high';
   notes?: string;
   followUpDate?: string;
@@ -297,6 +297,109 @@ export const dbQuotes = {
 };
 
 // -------------------------------------------------------------
+// 3B. FREE TRIAL BOOKINGS
+// -------------------------------------------------------------
+export interface TrialBooking {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  projectId: string;
+  projectSlug: string;
+  projectTitle: string;
+  trialDuration?: string;
+  status: 'new' | 'pending' | 'contacted' | 'approved' | 'rejected' | 'completed';
+  priority?: 'low' | 'medium' | 'high';
+  notes?: string;
+  isRead?: boolean;
+  visitorId?: string;
+  createdAt: string;
+  ipAddress?: string;
+  dpdpConsent?: boolean;
+  consentTimestamp?: string;
+  consentPurpose?: string;
+}
+
+export const dbTrials = {
+  getAll: (): TrialBooking[] => readData<TrialBooking[]>('trials.json', []),
+  getById: (id: string): TrialBooking | undefined => {
+    const all = readData<TrialBooking[]>('trials.json', []);
+    return all.find((t) => t.id === id);
+  },
+  create: (item: Omit<TrialBooking, 'id' | 'createdAt' | 'status'>): TrialBooking => {
+    const all = readData<TrialBooking[]>('trials.json', []);
+    const id = `TRL-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 899 + 100)}`;
+    const newTrial: TrialBooking = {
+      ...item,
+      id,
+      status: 'new',
+      priority: 'medium',
+      isRead: false,
+      createdAt: new Date().toISOString(),
+    };
+    all.unshift(newTrial);
+    writeData('trials.json', all);
+    mirrorToFirestore('trials', id, newTrial).catch(() => {});
+    return newTrial;
+  },
+  updateDetails: (id: string, updates: Partial<TrialBooking>): TrialBooking | null => {
+    const all = readData<TrialBooking[]>('trials.json', []);
+    const idx = all.findIndex((t) => t.id === id);
+    if (idx === -1) return null;
+    all[idx] = { ...all[idx], ...updates };
+    writeData('trials.json', all);
+    mirrorToFirestore('trials', id, all[idx]).catch(() => {});
+    return all[idx];
+  },
+  delete: (id: string): boolean => {
+    const all = readData<TrialBooking[]>('trials.json', []);
+    const filtered = all.filter((t) => t.id !== id);
+    if (filtered.length === all.length) return false;
+    writeData('trials.json', filtered);
+    return true;
+  }
+};
+
+// -------------------------------------------------------------
+// 3C. EMAIL NOTIFICATION LOGS
+// -------------------------------------------------------------
+export interface EmailNotificationLog {
+  id: string;
+  submissionType: 'Enquiry' | 'Appointment' | 'Quote' | 'Free Trial' | 'Contact' | 'System Test';
+  submissionId: string;
+  recipient: string;
+  subject: string;
+  status: 'sent' | 'failed' | 'skipped_unconfigured';
+  attempts: number;
+  error?: string;
+  messageId?: string;
+  createdAt: string;
+}
+
+export const dbEmailLogs = {
+  getAll: (limit = 200): EmailNotificationLog[] => {
+    const logs = readData<EmailNotificationLog[]>('email_logs.json', []);
+    return logs.slice(0, limit);
+  },
+  record: (entry: Omit<EmailNotificationLog, 'id' | 'createdAt'>): EmailNotificationLog => {
+    const logs = readData<EmailNotificationLog[]>('email_logs.json', []);
+    const id = `EML-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 899 + 100)}`;
+    const newLog: EmailNotificationLog = {
+      ...entry,
+      id,
+      createdAt: new Date().toISOString(),
+    };
+    logs.unshift(newLog);
+    if (logs.length > 500) {
+      logs.length = 500;
+    }
+    writeData('email_logs.json', logs);
+    mirrorToFirestore('email_logs', id, newLog).catch(() => {});
+    return newLog;
+  },
+};
+
+// -------------------------------------------------------------
 // 4. PROJECTS & PORTFOLIO
 // -------------------------------------------------------------
 export { type PortfolioProject, type ProjectGalleryImage, type ProjectVideo, type ProjectExternalLink };
@@ -356,6 +459,9 @@ export const dbProjects = {
       seoDescription: item.seoDescription || item.summary || '',
       displayOrder: item.displayOrder ?? (all.length + 1),
       viewsCount: 0,
+      trialEnabled: item.trialEnabled ?? false,
+      trialDuration: item.trialDuration || '',
+      isIllustrativePreview: item.isIllustrativePreview ?? false,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };

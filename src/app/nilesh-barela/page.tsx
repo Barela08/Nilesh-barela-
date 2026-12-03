@@ -433,7 +433,9 @@ export default function FounderProfilePage() {
               </p>
             </div>
 
-            <ContactForm defaultService="custom-software-development" />
+            <React.Suspense fallback={<div className="text-xs text-[#9AA3B8]">Loading form...</div>}>
+              <ContactForm defaultService="custom-software-development" />
+            </React.Suspense>
 
             <div className="mt-8 pt-6 border-t border-[#1E293B] flex flex-wrap items-center justify-center gap-6 text-xs font-mono text-[#9AA3B8]">
               <span>Official Email: <a href="mailto:hackifypro@gmail.com" className="text-[#00E676] hover:underline">hackifypro@gmail.com</a></span>

@@ -11,33 +11,32 @@ import { company } from '@/data/company';
 
 export const metadata: Metadata = {
   metadataBase: new URL(company.websiteUrl),
-  title: {
-    default: 'HackifyPro | Website, Android App & Custom Software Development Company',
-    template: '%s | HackifyPro',
-  },
+  title: 'HackifyPro | Software, Website & App Development Agency in Nashik',
   description:
-    'HackifyPro is a premier software development company in Nashik, Maharashtra founded by Nilesh Barela. We build fast websites, Android mobile apps, web applications, and management software (Hospital, Restaurant POS, Car Rental & Gym).',
+    'HackifyPro is an IT & software development company in Nashik, India building business websites, Android & iOS apps, Restaurant QR Menu & POS systems, ERP/CRM software, e-commerce stores, and AI business automation.',
   keywords: [
     'HackifyPro',
-    'Nilesh Barela',
-    'Nilesh Barela Founder of HackifyPro',
-    'Website Development Company in Nashik',
     'Software Development Company in Nashik',
-    'Android App Development in Nashik',
-    'Custom Software Development in Nashik',
-    'IT Solutions for Businesses in Nashik',
-    'Web Application Development Maharashtra',
-    'Hospital Management Software',
-    'Car Rental Software',
-    'Restaurant POS Software',
-    'Gym Management Software',
-    'Driving School Software',
-    'Full Stack Web Applications',
-    'Cybersecurity Education',
-    'SECURE LEARN INNOVATE',
+    'Web Development Company in Nashik',
+    'Website Development Agency Nashik',
+    'IT Company in Nashik',
+    'App Development Company in Nashik',
+    'Custom Software Development Company',
+    'Website Development Services India',
+    'Android App Development Company India',
+    'Restaurant Management Software',
+    'QR Menu Software',
+    'Restaurant QR Menu System',
+    'ERP Software Development',
+    'CRM Software Development',
+    'Business Automation Services',
+    'Freelance Web Developer Nashik',
+    'Affordable Website Development in Nashik',
+    'Restaurant QR Menu with Admin Dashboard',
+    'Custom Software for Small Businesses',
   ],
-  authors: [{ name: 'Nilesh Barela', url: 'https://www.nileshbarela.site/nilesh-barela' }],
-  creator: 'Nilesh Barela',
+  authors: [{ name: 'HackifyPro', url: company.websiteUrl }],
+  creator: 'HackifyPro',
   publisher: 'HackifyPro',
   alternates: {
     canonical: '/',
@@ -69,15 +68,15 @@ export const metadata: Metadata = {
     locale: 'en_IN',
     url: company.websiteUrl,
     siteName: 'HackifyPro',
-    title: 'HackifyPro | Website, Android App & Custom Software Development Company',
+    title: 'HackifyPro | IT & Software Development Agency in Nashik, India',
     description:
-      'HackifyPro provides website development, Android app development, web applications and custom software solutions for businesses. Discuss your project with Nilesh Barela and the team.',
+      'Custom websites, Android & iOS apps, Restaurant QR Menu & POS software, ERP/CRM systems, and AI business automation engineered by HackifyPro.',
     images: [
       {
         url: `${company.websiteUrl}/assets/hackifypro-og.png`,
         width: 1200,
         height: 630,
-        alt: 'HackifyPro - Websites, Android Apps & Custom Business Software',
+        alt: 'HackifyPro - Software, Website & App Development Agency in Nashik',
       },
     ],
   },
@@ -85,9 +84,9 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     site: '@NileshBarela6',
     creator: '@NileshBarela6',
-    title: 'HackifyPro | Website, Android App & Custom Software Development Company',
+    title: 'HackifyPro | Software, Website & App Development Agency',
     description:
-      'Building Powerful Digital Solutions for Modern Businesses. Websites, Android apps, custom software, and digital innovation in Nashik, Maharashtra.',
+      'Engineering custom websites, mobile apps, Restaurant QR Menu systems, ERP/CRM platforms, and business automation from Nashik, India.',
     images: [`${company.websiteUrl}/assets/hackifypro-og.png`],
   },
   icons: {
@@ -110,12 +109,11 @@ export default function RootLayout({
     url: company.websiteUrl,
     logo: `${company.websiteUrl}/assets/hackifypro-logo.png`,
     description: company.description,
-    slogan: company.tagline,
     founder: {
       '@type': 'Person',
       '@id': `${company.websiteUrl}/nilesh-barela#person`,
       name: 'Nilesh Barela',
-      jobTitle: 'Founder & Lead Developer',
+      jobTitle: 'Founder & Lead Software Engineer',
       url: `${company.websiteUrl}/nilesh-barela`,
     },
     address: {
@@ -127,13 +125,13 @@ export default function RootLayout({
     contactPoint: {
       '@type': 'ContactPoint',
       telephone: company.contact.phone,
-      contactType: 'customer support',
+      contactType: 'customer service',
       email: company.contact.email,
       availableLanguage: ['English', 'Hindi', 'Marathi'],
     },
     sameAs: [
       company.founder.socials.linkedin,
-      company.founder.socials.instagram,
+      company.founder.socials.companyInstagram,
       company.founder.socials.x,
     ],
   };
@@ -152,25 +150,19 @@ export default function RootLayout({
 
   const localBusinessJsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'ProfessionalService',
+    '@type': 'LocalBusiness',
     '@id': `${company.websiteUrl}/#localbusiness`,
-    name: 'HackifyPro - Software & Website Development Company',
+    name: 'HackifyPro – IT & Software Development Agency',
     url: company.websiteUrl,
     logo: `${company.websiteUrl}/assets/hackifypro-logo.png`,
-    image: `${company.websiteUrl}/assets/hackifypro-banner.png`,
+    image: `${company.websiteUrl}/assets/hackifypro-og.png`,
     telephone: company.contact.phone,
     email: company.contact.email,
-    priceRange: '₹₹',
     address: {
       '@type': 'PostalAddress',
       addressLocality: company.localSeo.city,
       addressRegion: company.localSeo.state,
       addressCountry: 'IN',
-    },
-    geo: {
-      '@type': 'GeoCoordinates',
-      latitude: '19.9975',
-      longitude: '73.7898',
     },
     openingHoursSpecification: [
       {
@@ -187,12 +179,14 @@ export default function RootLayout({
     ],
     knowsAbout: [
       'Website Development',
-      'Android App Development',
+      'Android and iOS App Development',
       'Custom Software Development',
-      'Hospital Management Software',
-      'Restaurant POS Software',
-      'Web Application Development',
-      'Cybersecurity and IT Solutions',
+      'Restaurant Management Systems',
+      'QR Menu Management Systems',
+      'ERP and CRM Development',
+      'Business Automation',
+      'E-commerce Development',
+      'AI-Powered Business Solutions',
     ],
   };
 
@@ -204,13 +198,10 @@ export default function RootLayout({
         <meta name="msvalidate.01" content="googledbca3e63ac5f841c" />
         <meta name="geo.region" content="IN-MH" />
         <meta name="geo.placename" content="Nashik" />
-        <meta name="geo.position" content="19.9975;73.7898" />
-        <meta name="ICBM" content="19.9975, 73.7898" />
-        <link rel="alternate" type="text/markdown" href="/llms.txt" title="LLM context" />
+        <link rel="alternate" type="text/markdown" href="/llms.txt" title="HackifyPro LLM Context" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
-        <link rel="dns-prefetch" href="https://identitytoolkit.googleapis.com" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
@@ -224,7 +215,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd) }}
         />
       </head>
-      <body className="bg-[#080B12] text-[#E8EDF5] min-h-screen flex flex-col antialiased">
+      <body className="bg-[#080B12] text-[#E8EDF5] min-h-screen flex flex-col antialiased font-body">
         <GoogleTag />
         <FirebaseAnalytics />
         <VisitorTracker />

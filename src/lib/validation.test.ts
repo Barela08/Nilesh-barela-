@@ -68,6 +68,13 @@ test('validateFreeTrialPayload accepts minimal fields without phone and rejects 
     dpdpConsent: false,
   });
   assert.equal(noConsent.valid, false);
+
+  const omittedConsent = validateFreeTrialPayload({
+    name: 'Aarav Patil',
+    email: 'aarav@example.com',
+    projectId: 'proj-qr-menu',
+  });
+  assert.equal(omittedConsent.valid, false);
 });
 
 test('validateEnquiryPayload & validateQuotePayload work with minimal frictionless fields', () => {
