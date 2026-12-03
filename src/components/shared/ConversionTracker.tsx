@@ -1,41 +1,42 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { trackConversion, ConversionType } from '@/lib/analytics';
+import { CheckCircle2 } from 'lucide-react';
+import { trackSubmissionEvent, SubmissionEventType } from '@/lib/analytics';
 
 interface Props {
-  type: ConversionType;
+  type: SubmissionEventType;
   title: string;
 }
 
 export default function ConversionTracker({ type, title }: Props) {
   const searchParams = useSearchParams();
   const id = searchParams.get('id');
-  const [conversionFired, setConversionFired] = useState(false);
+  const project = searchParams.get('project');
 
   useEffect(() => {
     if (id) {
-      const fired = trackConversion(type, id);
-      if (fired) {
-        setConversionFired(true);
-      }
+      trackSubmissionEvent(type, id);
     }
   }, [type, id]);
 
   return (
-    <div className="mt-4 p-3 rounded-lg bg-[#0F1624] border border-[#1E293B] text-xs font-mono text-[#9AA3B8]">
+    <div className="mt-4 p-4 rounded-xl bg-[#080B12] border border-[#1E293B] text-xs font-mono text-[#9AA3B8] space-y-1.5">
       <div className="flex items-center space-x-2">
-        <span className="w-2 h-2 rounded-full bg-[#00E676] animate-pulse"></span>
+        <CheckCircle2 className="w-4 h-4 text-[#00E676] flex-shrink-0" />
         <span>
-          Reference Verification: <strong className="text-white">{id || 'Verified'}</strong>
+          Reference ID: <strong className="text-white">{id || 'Recorded'}</strong>
         </span>
       </div>
-      {id && (
-        <div className="mt-1 text-[11px] text-[#64748B]">
-          Google Analytics event recorded. Duplicate refresh tracking locked.
+      {project && (
+        <div className="text-[11px] text-[#38BDF8] pl-6">
+          Selected Project: <strong className="text-white">{project}</strong>
         </div>
       )}
+      <div className="text-[11px] text-[#64748B] pl-6">
+        {title} logged securely in HackifyPro CRM.
+      </div>
     </div>
   );
 }

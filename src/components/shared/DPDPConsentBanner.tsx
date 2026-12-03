@@ -27,7 +27,6 @@ export default function DPDPConsentBanner() {
       if (typeof window !== 'undefined' && (window as any).gtag) {
         (window as any).gtag('consent', 'update', {
           analytics_storage: 'granted',
-          ad_storage: 'granted',
         });
       }
     } catch {}
@@ -41,7 +40,6 @@ export default function DPDPConsentBanner() {
       if (typeof window !== 'undefined' && (window as any).gtag) {
         (window as any).gtag('consent', 'update', {
           analytics_storage: 'denied',
-          ad_storage: 'denied',
         });
       }
     } catch {}

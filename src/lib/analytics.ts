@@ -1,33 +1,23 @@
-// Analytics & Conversion Tracking Module for HackifyPro
+// Analytics Module for HackifyPro (GA4 Only — Zero Google Ads Conversion Tracking)
 
 declare global {
   interface Window {
-    dataLayer: any[];
-    gtag?: (...args: any[]) => void;
+    dataLayer: unknown[];
+    gtag?: (...args: unknown[]) => void;
   }
 }
 
 export const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-3EWJFLZ3QZ';
-export const ADS_CONVERSION_ID = process.env.NEXT_PUBLIC_GOOGLE_ADS_CONVERSION_ID || '';
 
-export type ConversionType = 'appointment' | 'enquiry' | 'quote' | 'signup';
-
-const CONVERSION_LABELS: Record<ConversionType, string> = {
-  appointment: process.env.NEXT_PUBLIC_ADS_CONVERSION_LABEL_APPOINTMENT || '',
-  enquiry: process.env.NEXT_PUBLIC_ADS_CONVERSION_LABEL_ENQUIRY || '',
-  quote: process.env.NEXT_PUBLIC_ADS_CONVERSION_LABEL_QUOTE || '',
-  signup: process.env.NEXT_PUBLIC_ADS_CONVERSION_LABEL_SIGNUP || '',
-};
+export type SubmissionEventType = 'appointment' | 'enquiry' | 'quote' | 'trial' | 'signup';
 
 /**
- * Fires a general GA4 event
- * Ensures no personally identifiable information (PII) is included.
+ * Fires a general GA4 event while ensuring no PII is transmitted.
  */
-export function trackEvent(eventName: string, params: Record<string, any> = {}) {
+export function trackEvent(eventName: string, params: Record<string, unknown> = {}) {
   if (typeof window === 'undefined') return;
 
-  // Filter out any potential PII keys
-  const safeParams: Record<string, any> = {};
+  const safeParams: Record<string, unknown> = {};
   const prohibitedKeys = ['name', 'fullname', 'email', 'phone', 'address', 'password', 'notes', 'message'];
 
   for (const [key, value] of Object.entries(params)) {
@@ -38,15 +28,9 @@ export function trackEvent(eventName: string, params: Record<string, any> = {}) 
 
   if (typeof window.gtag === 'function') {
     window.gtag('event', eventName, safeParams);
-    console.log(`[GA4 Event] ${eventName}:`, safeParams);
-  } else {
-    console.debug(`[GA4 Mock] Event '${eventName}' logged:`, safeParams);
   }
 }
 
-/**
- * Tracks WhatsApp button click
- */
 export function trackWhatsAppClick(location: string) {
   trackEvent('whatsapp_click', {
     click_location: location,
@@ -54,9 +38,6 @@ export function trackWhatsAppClick(location: string) {
   });
 }
 
-/**
- * Tracks Phone call button click
- */
 export function trackPhoneClick(location: string) {
   trackEvent('phone_call_click', {
     click_location: location,
@@ -65,44 +46,24 @@ export function trackPhoneClick(location: string) {
 }
 
 /**
- * Triggers a Google Ads conversion action only if validated and not previously fired for this transactionId
+ * Records a deduplicated GA4 submission event (without any Google Ads conversion call).
  */
-export function trackConversion(type: ConversionType, transactionId: string, value: number = 0) {
-  if (typeof window === 'undefined') return false;
+export function trackSubmissionEvent(type: SubmissionEventType, referenceId: string): boolean {
+  if (typeof window === 'undefined' || !referenceId) return false;
 
-  // Prevent repeat firing on page refresh
-  const storageKey = `hp_conv_${type}_${transactionId}`;
-  if (sessionStorage.getItem(storageKey)) {
-    console.log(`[Conversion] Already fired for transaction ${transactionId}, skipping duplicate.`);
-    return false;
+  const storageKey = `hp_sub_${type}_${referenceId}`;
+  try {
+    if (sessionStorage.getItem(storageKey)) {
+      return false;
+    }
+    sessionStorage.setItem(storageKey, `recorded_${Date.now()}`);
+  } catch {
+    // Ignore storage access errors in restricted frames
   }
 
-  // Record in session to lock against re-firing
-  sessionStorage.setItem(storageKey, 'fired_' + Date.now());
-
-  // 1. Fire GA4 custom event
-  trackEvent(`conversion_${type}`, {
-    transaction_id: transactionId,
-    value: value,
-    currency: 'INR',
+  trackEvent(`submission_${type}`, {
+    reference_id: referenceId,
   });
-
-  // 2. Fire Google Ads conversion if configured
-  const label = CONVERSION_LABELS[type];
-  if (ADS_CONVERSION_ID && label && typeof window.gtag === 'function') {
-    const sendTo = `${ADS_CONVERSION_ID}/${label}`;
-    window.gtag('event', 'conversion', {
-      send_to: sendTo,
-      transaction_id: transactionId,
-      value: value,
-      currency: 'INR',
-    });
-    console.log(`[Google Ads Conversion] Fired ${type} to ${sendTo} with ID: ${transactionId}`);
-  } else {
-    console.info(
-      `[Google Ads Conversion] Note: Google Ads conversion ID or label for '${type}' is awaiting configuration. (GA4 event tracked cleanly with Measurement ID ${GA_MEASUREMENT_ID}).`
-    );
-  }
 
   return true;
 }

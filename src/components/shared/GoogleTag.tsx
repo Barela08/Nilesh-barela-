@@ -1,7 +1,7 @@
 'use client';
 
 import Script from 'next/script';
-import { GA_MEASUREMENT_ID, ADS_CONVERSION_ID } from '@/lib/analytics';
+import { GA_MEASUREMENT_ID } from '@/lib/analytics';
 
 export default function GoogleTag() {
   if (!GA_MEASUREMENT_ID) return null;
@@ -24,11 +24,6 @@ export default function GoogleTag() {
               page_path: window.location.pathname,
               send_page_view: true
             });
-            ${
-              ADS_CONVERSION_ID
-                ? `gtag('config', '${ADS_CONVERSION_ID}');`
-                : ''
-            }
           `,
         }}
       />
